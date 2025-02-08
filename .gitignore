@@ -1,0 +1,10 @@
+# Ignore sensitive configuration files
+appsettings.Development.json
+appsettings.Production.json
+.env
+
+# Ignore build and dependencies
+bin/
+obj/
+.vscode/
+node_modules/

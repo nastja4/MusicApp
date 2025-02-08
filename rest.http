@@ -1,0 +1,25 @@
+# POST http://localhost:5023/api/Artists
+# Content-Type: application/json
+
+# {
+#     "name": "John",
+#     "genre": "electro",
+#     "country": "USA"
+# }
+
+
+GET http://localhost:5023/api/Artists
+
+
+#GET http://localhost:5023/api/Artists/5
+
+#DELETE http://localhost:5023/api/Artists/3
+
+# PUT http://localhost:5023/api/Artists/5
+# Content-Type: application/json
+
+# {
+#     "name": "John S.",
+#     "genre": "electro",
+#     "country": "USA"
+# }
