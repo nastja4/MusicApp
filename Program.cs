@@ -10,7 +10,6 @@ using MusicApp.Repositories.Interfaces;
 using MusicApp.Data;  // Imports the namespace that contains your AppDbContext class.
 using MusicApp.Services;
 using MusicApp.Services.Interfaces;
-using DotNetEnv;
 
 
 // Creates a Web Application Builder
@@ -19,18 +18,14 @@ var builder = WebApplication.CreateBuilder(args);
 // This part is responsible for configuring services in the ASP.NET Core Dependency Injection (DI) container.
 
 // connect to database
-// Configure Database Connection (SQL Server)
-// Specifies that AppDbContext should use SQL Server.
+// Configure Database Connection (SQLite)
+// Specifies that AppDbContext should use SQLite; the connection string comes from appsettings.json.
 
-// Load .env variables
-Env.Load();
-
-var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
-    ?? throw new Exception("Database connection string not found. Set it in the .env file");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found in appsettings.json");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    // options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))); //  from appsettings.json
-    options.UseSqlServer(connectionString));
+    options.UseSqlite(connectionString));
 
 builder.Services.AddScoped<IArtistRepository, ArtistRepository>();
 builder.Services.AddScoped<IArtistService, ArtistService>();
@@ -54,6 +49,10 @@ if (app.Environment.IsDevelopment())  // checks if the app is running in Develop
 {
     app.UseSwagger();  // if yes, enables Swagger
     app.UseSwaggerUI();  // Creates a UI at http://localhost:5000/swagger to test API endpoints.
+
+    // Creates the SQLite database and applies pending migrations, so the app runs right after cloning.
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }
 
 app.UseHttpsRedirection();  // Redirects all HTTP requests to HTTPS for security.
