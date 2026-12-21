@@ -19,6 +19,6 @@ namespace MusicApp.Models
 
         public string Country { get; set; } = string.Empty;
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }
