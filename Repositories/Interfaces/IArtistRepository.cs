@@ -9,9 +9,11 @@ namespace MusicApp.Repositories.Interfaces
     {
         // Each method represents a CRUD (Create, Read, Update, Delete) operation on the Artist entity.
         Task<List<Artist>> GetAllArtistsAsync();
-        Task<Artist> GetArtistByIdAsync(int id);
+        // Returns null when no artist has this id; the service decides what that means.
+        Task<Artist?> GetArtistByIdAsync(int id);
         Task<Artist> CreateArtistAsync(Artist artist);
         Task<Artist> UpdateArtistAsync(Artist artist);
+        // Returns false when no artist has this id.
         Task<bool> DeleteArtistAsync(int id);
-    }    
+    }
 }

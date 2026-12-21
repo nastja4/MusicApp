@@ -1,15 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
-using MusicApp.DTOs;
 using MusicApp.DTOs.Request;
+using MusicApp.DTOs.Response;
 using MusicApp.Services.Interfaces;
 
 // the controllers. These are the classes that will handle the requests and responses from the client.
 namespace MusicApp.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]  // [controller] is automatically replaced with "artist".
-    // The ArtistController is a RESTful API controller responsible for handling HTTP requests related to artists.
-    // It communicates with the ArtistService to process requests and return responses.
+    [Route("api/[controller]")]  // [controller] is automatically replaced with "artists".
+    // The ArtistsController handles HTTP requests related to artists and maps service results to HTTP status codes.
+    // Action names have no "Async" suffix: ASP.NET Core strips it from action names, which would break CreatedAtAction.
     public class ArtistsController : ControllerBase  // ControllerBase → Base class for API controllers (without views).
     {
         // Injecting the Service (IArtistService) so that the controller can call business logic methods.
@@ -22,34 +22,51 @@ namespace MusicApp.Controllers
 
         // API Endpoints (Routes & Methods)
         [HttpGet]
-        public async Task<IActionResult> GetAllArtistsAsync()
+        [ProducesResponseType(typeof(List<ArtistResponse>), StatusCodes.Status200OK)]
+        public async Task<ActionResult<List<ArtistResponse>>> GetAll()
         {
             return Ok(await _artistService.GetAllArtistsAsync());
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetArtistByIdAsync(int id)
+        [ProducesResponseType(typeof(ArtistResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<ArtistResponse>> GetById(int id)
         {
-            return Ok(await _artistService.GetArtistByIdAsync(id));
+            var artist = await _artistService.GetArtistByIdAsync(id);
+            return artist is null ? ArtistNotFound(id) : Ok(artist);
         }
 
         [HttpPost]
+        [ProducesResponseType(typeof(ArtistResponse), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         // Accepts: ArtistRequest from the request body.
-        public async Task<IActionResult> CreateArtistAsync([FromBody] ArtistRequest artistRequest)
+        public async Task<ActionResult<ArtistResponse>> Create([FromBody] ArtistRequest artistRequest)
         {
-            return Ok(await _artistService.CreateArtistAsync(artistRequest));
+            var created = await _artistService.CreateArtistAsync(artistRequest);
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateArtistAsync(int id, [FromBody] ArtistRequest artistRequest)
+        [ProducesResponseType(typeof(ArtistResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<ArtistResponse>> Update(int id, [FromBody] ArtistRequest artistRequest)
         {
-            return Ok(await _artistService.UpdateArtistAsync(id, artistRequest));
+            var updated = await _artistService.UpdateArtistAsync(id, artistRequest);
+            return updated is null ? ArtistNotFound(id) : Ok(updated);
         }
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteArtistAsync(int id)
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> Delete(int id)
         {
-            return Ok(await _artistService.DeleteArtistAsync(id));
+            var deleted = await _artistService.DeleteArtistAsync(id);
+            return deleted ? NoContent() : ArtistNotFound(id);
         }
+
+        private ObjectResult ArtistNotFound(int id) =>
+            Problem(detail: $"Artist with ID {id} was not found.", statusCode: StatusCodes.Status404NotFound);
     }
 }
