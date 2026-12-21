@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using MusicApp.Models;
 
 namespace MusicApp.Data
@@ -25,5 +26,41 @@ namespace MusicApp.Data
         // null! - to prevent warnings in nullable-enabled projects.
         // EF Core will automatically initialize it, so you don't need to assign a value manually.
         public DbSet<Artist> Artists { get; set; } = null!;
+
+        // SQLite stores DateTime as TEXT without a time zone, so values come back with Kind=Unspecified
+        // (serialized without "Z"). These converters make every DateTime / DateTime? UTC, so the JSON gets "Z".
+        // The column type stays TEXT, so no migration is needed.
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+            configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
+        }
+
+        // Write: Utc stays as is, Local is converted, Unspecified is assumed to be UTC (never shifted).
+        // Read: always mark as Utc.
+        private static DateTime ToUtcForStorage(DateTime value) => value.Kind switch
+        {
+            DateTimeKind.Local => value.ToUniversalTime(),
+            DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+            _ => value
+        };
+
+        private class UtcDateTimeConverter : ValueConverter<DateTime, DateTime>
+        {
+            public UtcDateTimeConverter() : base(
+                v => ToUtcForStorage(v),
+                v => DateTime.SpecifyKind(v, DateTimeKind.Utc))
+            {
+            }
+        }
+
+        private class NullableUtcDateTimeConverter : ValueConverter<DateTime?, DateTime?>
+        {
+            public NullableUtcDateTimeConverter() : base(
+                v => v.HasValue ? ToUtcForStorage(v.Value) : v,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v)
+            {
+            }
+        }
     }
 }

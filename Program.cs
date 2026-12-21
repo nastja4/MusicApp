@@ -4,6 +4,7 @@
 // It sets up the database connection, configures Swagger, and defines the HTTP request pipeline.
 
 using Microsoft.EntityFrameworkCore;
+using MusicApp.Infrastructure;
 using MusicApp.Repositories;
 using MusicApp.Repositories.Interfaces;
 // Required to use Entity Framework Core (EF Core) for database access.
@@ -36,6 +37,11 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.WriteIndented = true;
     });
+// Lowercase URLs so generated links (e.g. the Location header) look like /api/artists/1.
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
+// Errors are returned as RFC 9457 ProblemDetails; unexpected exceptions go through GlobalExceptionHandler (500, no stack trace).
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // Enables support for minimal APIs (optional for your project).
 builder.Services.AddEndpointsApiExplorer();
 // Registers Swagger, which automatically generates API documentation.
@@ -45,6 +51,9 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();  // must be first so it catches exceptions from everything after it.
+app.UseStatusCodePages();   // gives bare 404/405 responses a ProblemDetails body.
+
 if (app.Environment.IsDevelopment())  // checks if the app is running in Development mode
 {
     app.UseSwagger();  // if yes, enables Swagger

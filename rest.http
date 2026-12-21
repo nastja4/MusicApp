@@ -1,25 +1,43 @@
-# POST http://localhost:5023/api/Artists
-# Content-Type: application/json
+@baseUrl = http://localhost:5023
 
-# {
-#     "name": "John",
-#     "genre": "electro",
-#     "country": "USA"
-# }
+### Create an artist -> 201 Created + Location header
+POST {{baseUrl}}/api/artists
+Content-Type: application/json
 
+{
+    "name": "John",
+    "genre": "electro",
+    "country": "USA"
+}
 
-GET http://localhost:5023/api/Artists
+### List artists -> 200
+GET {{baseUrl}}/api/artists
 
+### Get one artist -> 200
+GET {{baseUrl}}/api/artists/1
 
-#GET http://localhost:5023/api/Artists/5
+### Update an artist -> 200 with the updated artist
+PUT {{baseUrl}}/api/artists/1
+Content-Type: application/json
 
-#DELETE http://localhost:5023/api/Artists/3
+{
+    "name": "John S.",
+    "genre": "electro",
+    "country": "USA"
+}
 
-# PUT http://localhost:5023/api/Artists/5
-# Content-Type: application/json
+### Delete an artist -> 204 No Content
+DELETE {{baseUrl}}/api/artists/1
 
-# {
-#     "name": "John S.",
-#     "genre": "electro",
-#     "country": "USA"
-# }
+### Missing id -> 404 ProblemDetails
+GET {{baseUrl}}/api/artists/9999
+
+### Invalid input (empty name, genre over 50 chars) -> 400 validation ProblemDetails
+POST {{baseUrl}}/api/artists
+Content-Type: application/json
+
+{
+    "name": "",
+    "genre": "this genre name is far too long to be accepted by the api",
+    "country": "USA"
+}

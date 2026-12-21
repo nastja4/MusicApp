@@ -27,11 +27,9 @@ namespace MusicApp.Repositories
             return await _context.Artists.ToListAsync();
         }
 
-        public async Task<Artist> GetArtistByIdAsync(int id)
+        public async Task<Artist?> GetArtistByIdAsync(int id)
         {
-            // return await _context.Artists.FindAsync(id);
-            var artist = await _context.Artists.FindAsync(id) ?? throw new KeyNotFoundException($"Artist with ID {id} not found.");
-            return artist;
+            return await _context.Artists.FindAsync(id);
         }
 
         public async Task<Artist> CreateArtistAsync(Artist artist)
